@@ -11,6 +11,7 @@ function makeSheet(name) {
     name, rows, frozen: 0,
     appendRow(r) { rows.push(r.slice()); },
     getLastRow() { return rows.length; },
+    getLastColumn() { return rows.reduce((m, r) => Math.max(m, r.length), 0); },
     setFrozenRows(n) { this.frozen = n; },
     getRange(row, col, numRows = 1, numCols = 1) {
       return {
@@ -24,10 +25,10 @@ function makeSheet(name) {
           return out;
         },
         getValue() { return (rows[row - 1] || [])[col - 1] ?? ''; },
-        setValue(v) { rows[row - 1] = rows[row - 1] || []; rows[row - 1][col - 1] = v; },
+        setValue(v) { while (rows.length < row) rows.push([]); rows[row - 1][col - 1] = v; },
         setValues(vals) {
           vals.forEach((line, r) => {
-            rows[row - 1 + r] = rows[row - 1 + r] || [];
+            while (rows.length < row + r) rows.push([]);
             line.forEach((v, c) => { rows[row - 1 + r][col - 1 + c] = v; });
           });
         }

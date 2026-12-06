@@ -176,8 +176,10 @@
   <section class="entry-hero">
     <h1>Enter the 2027 Show</h1>
     <p>Choose the classes you would like to enter, fill in your details and press <b>Submit Entry</b>.
-      Your entry is only received once you see a green confirmation with your <b>entry reference</b>.
+      Your entry is only received once you see a green confirmation with your <b>entrant number</b>.
       You will also receive a confirmation email.</p>
+    <p>Want to enter more classes later? Just fill in the form again using the <b>same name and email
+      address</b>. Your new classes will be added to your existing entry and you'll keep the same entrant number.</p>
   </section>
 
   <div id="statusNotice" class="notice notice-info hidden" role="status"></div>
@@ -218,13 +220,16 @@
 
   <div id="success" class="notice notice-ok hidden" role="status" tabindex="-1">
     <h2>✅ Entry received, thank you!</h2>
-    <p>Your entry reference is:</p>
+    <p>Your entrant number is:</p>
     <p class="ref" id="refNumber"></p>
-    <p>Please keep this reference. A confirmation email has been sent to <b id="successEmail"></b>
-      (please check your spam folder if you can't see it).</p>
+    <p>Please use this number for all your entries at the show. A confirmation email has been sent to
+      <b id="successEmail"></b> (please check your spam folder if you can't see it).</p>
+    <p id="returningNote" class="hidden">Welcome back! We recognised you from an earlier entry, so these
+      classes have been added to your existing entrant number.</p>
+    <p id="alreadyNote" class="hidden"></p>
     <p id="emailWarning" class="hidden">We saved your entry, but the confirmation email could not be sent.
-      Your entry is still valid. Please note your reference above.</p>
-    <p><b>You entered:</b></p>
+      Your entry is still valid. Please note your entrant number above.</p>
+    <p><b id="successListTitle">You entered:</b></p>
     <ul id="successList"></ul>
     <button type="button" class="secondary-btn" id="anotherBtn">Make another entry</button>
   </div>
@@ -477,7 +482,7 @@ function submitEntry() {
   setSending(true);
   sendWithRetries(payload).then(function (res) {
     setSending(false);
-    if (res && res.ok && res.reference) {
+    if (res && res.ok && res.entrantNumber) {
       showSuccess(payload, res);
     } else if (res && (res.error === "invalid" || res.error === "closed")) {
       $("formErrors").textContent = res.message || "Please check your entry.";
@@ -498,15 +503,28 @@ function showSendError(msg) {
   $("sendError").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+var classLabels = {};
+classes.forEach(function (c) { classLabels[c[0]] = c[1]; });
+function describe(code) { return code + (classLabels[code] ? " – " + classLabels[code] : ""); }
+
 function showSuccess(payload, res) {
-  $("refNumber").textContent = res.reference;
+  $("refNumber").textContent = res.entrantNumber;
   $("successEmail").textContent = payload.email;
   show($("emailWarning"), res.emailSent === false);
+  show($("returningNote"), !!res.returning);
+  var already = res.alreadyEntered || [];
+  $("alreadyNote").textContent = already.length
+    ? "You had already entered " + already.map(describe).join(", ") + ", so " +
+      (already.length === 1 ? "it was" : "they were") + " not added again."
+    : "";
+  show($("alreadyNote"), already.length > 0);
+  var all = res.allEntries || payload.entries.map(function (e) { return { code: e.code, count: 1 }; });
+  $("successListTitle").textContent = res.returning ? "All the classes you have entered so far:" : "You entered:";
   var ul = $("successList");
   ul.innerHTML = "";
-  payload.entries.forEach(function (e) {
+  all.forEach(function (e) {
     var li = document.createElement("li");
-    li.textContent = e.code + " – " + e.label;
+    li.textContent = describe(e.code) + (e.count > 1 ? " (×" + e.count + ")" : "");
     ul.appendChild(li);
   });
   show($("entryArea"), false);

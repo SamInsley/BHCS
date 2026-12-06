@@ -43,8 +43,9 @@ http.createServer((req, res) => {
     return json(res, 200, { mode });
   }
   if (url.pathname === '/__state') {
-    return json(res, 200, { posts, entries: (env.sheets['Entries'] || { rows: [] }).rows,
-      classRows: (env.sheets['Class entries'] || { rows: [] }).rows, mail: env.mail.length });
+    const rows = n => (env.sheets[n] || { rows: [] }).rows;
+    return json(res, 200, { posts, entries: rows('Entrants'), matrix: rows('Category Matrix'),
+      log: rows('Submissions'), mail: env.mail.length });
   }
   if (url.pathname !== '/exec') return json(res, 404, {});
 

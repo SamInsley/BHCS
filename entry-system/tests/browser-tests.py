@@ -70,10 +70,10 @@ with sync_playwright() as p:
     page.click("#submitBtn")
     page.wait_for_selector("#success:not(.hidden)", timeout=10000)
     st = ctl("/__state")
-    check("normal entry: confirmation shows reference BHCS27-0001",
-          page.inner_text("#refNumber") == "BHCS27-0001", page.inner_text("#refNumber"))
+    check("normal entry: confirmation shows entrant number 2",
+          page.inner_text("#refNumber") == "2", page.inner_text("#refNumber"))
     check("normal entry: saved in sheet with both classes + email sent",
-          len(st["entries"]) == 2 and st["entries"][1][6] == "A1, G2" and st["mail"] == 1, st)
+          len(st["entries"]) == 2 and st["entries"][1][5] == "A1, G2" and st["mail"] == 1, st)
     if SHOTS:
         page.screenshot(path=f"{SHOTS}/new-success.png")
     ctx.close()
@@ -162,7 +162,7 @@ with sync_playwright() as p:
     page.click("#submitBtn")
     page.wait_for_selector("#success:not(.hidden)", timeout=10000)
     check("email failure: entry still confirmed, with a note that the email didn't send",
-          page.is_visible("#emailWarning") and ctl("/__state")["entries"][1][8] == "FAILED")
+          page.is_visible("#emailWarning") and ctl("/__state")["log"][1][7] == "FAILED")
     ctx.close()
 
     # 9. Validation
@@ -207,6 +207,32 @@ with sync_playwright() as p:
     check("mobile-sized screen: entry works end to end", len(ctl("/__state")["entries"]) == 2)
     if SHOTS:
         page.screenshot(path=f"{SHOTS}/new-mobile-success.png")
+    ctx.close()
+
+    # 12b. Same person enters twice, on different days
+    ctl("/__reset")
+    ctx, page = fresh(b)
+    fill(page, classes=("A1", "G2"))
+    page.click("#submitBtn")
+    page.wait_for_selector("#success:not(.hidden)", timeout=10000)
+    first = page.inner_text("#refNumber")
+    ctx.close()
+    ctx, page = fresh(b)
+    fill(page, classes=("K1", "G2", "C5"))
+    page.fill("#name", "jane grower")          # typed differently the second time
+    page.fill("#email", "Jane@Example.com")
+    page.click("#submitBtn")
+    page.wait_for_selector("#success:not(.hidden)", timeout=10000)
+    st = ctl("/__state")
+    items = page.locator("#successList li").all_inner_texts()
+    check("same person entering again: SAME entrant number, one row in the sheet",
+          page.inner_text("#refNumber") == first == "2" and len(st["matrix"]) == 2, (first, st["matrix"]))
+    check("second entry: told they were recognised, and G2 not added twice",
+          page.is_visible("#returningNote") and "G2" in page.inner_text("#alreadyNote"))
+    check("second entry: success screen lists all 4 classes from both entries",
+          len(items) == 4 and items[0].startswith("A1"), items)
+    if SHOTS:
+        page.screenshot(path=f"{SHOTS}/new-returning.png", full_page=True)
     ctx.close()
 
     # 13. Two people submitting at the same moment

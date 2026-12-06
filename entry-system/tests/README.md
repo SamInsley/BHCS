@@ -17,4 +17,5 @@ original problem. It is not linked from the website.
 The browser tests cover: a normal entry, the system being down, a flaky connection,
 a reply lost after saving (checks that no duplicate is made), double-clicks, timeouts,
 Google error pages, email failures, form validation, page refresh, closed entries,
-a phone-sized screen, and 5 people submitting at the same moment.
+a phone-sized screen, the same person entering twice (same entrant number), and 5 people
+submitting at the same moment.
